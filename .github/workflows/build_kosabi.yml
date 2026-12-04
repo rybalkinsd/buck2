@@ -95,7 +95,7 @@ jobs:
           dir=$(mktemp -d)
           unzip -q "$jar" -d "$dir"
           status=0
-          grep -r -l -a -F -e internalfb.com -e intern.facebook.com -e thefacebook.com -e fb.com/intern "$dir" || status=$?
+          grep -r -l -a -i -F -e internalfb.com -e intern.facebook.com -e thefacebook.com -e fb.com/intern "$dir" || status=$?
           if [ "$status" -eq 0 ]; then
             echo "::error::$jar names a Meta-internal host"
             exit 1
