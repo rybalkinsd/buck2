@@ -64,7 +64,7 @@ jobs:
         for kotlin in 2.4.20 2.5.20-dev-6103; do
           echo "::group::Kotlin $kotlin"
           for target in stubsgen:stubsgen_k2 k2-jvm-abi-gen:k2-jvm-abi-gen; do
-            jar=$("$buck2" build -c "kotlin.kotlin_version=$kotlin" "$kosabi/$target" --show-full-output | cut -d' ' -f2)
+            jar=$("$buck2" --client-metadata id=github_build_kosabi build -c "kotlin.kotlin_version=$kotlin" "$kosabi/$target" --show-full-output | cut -d' ' -f2)
             name=${target#*:}
             cp "$jar" "$out/kosabi-${name//_/-}-$kotlin.jar"
           done
@@ -84,6 +84,23 @@ jobs:
         for jar in kosabi-*.jar; do
           if unzip -Z1 "$jar" | grep meta_only; then
             echo "::error::$jar holds Meta-only classes"
+            exit 1
+          fi
+        done
+      shell: bash
+    - name: Check that the jars name no Meta-internal host
+      working-directory: ${{ runner.temp }}/kosabi
+      run: |-
+        for jar in kosabi-*.jar; do
+          dir=$(mktemp -d)
+          unzip -q "$jar" -d "$dir"
+          status=0
+          grep -r -l -a -F -e internalfb.com -e intern.facebook.com -e thefacebook.com -e fb.com/intern "$dir" || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::$jar names a Meta-internal host"
+            exit 1
+          elif [ "$status" -ne 1 ]; then
+            echo "::error::could not scan $jar (grep exit $status)"
             exit 1
           fi
         done
